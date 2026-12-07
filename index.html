@@ -187,8 +187,8 @@ footer {
     <h2>AI COMMUNICATION</h2>
     <div id="messages">
       <div class="message jarvis">
-        <strong>J.A.R.V.I.S.</strong><br>
-        Good evening, sir. Command interface ready. How may I assist?
+        <strong>J.A.R.V.I.S.</strong>
+        <div>Good evening, sir. Command interface ready. How may I assist?</div>
       </div>
     </div>
 
@@ -259,6 +259,7 @@ function addMsg(who, text) {
   $("messages").scrollTop = $("messages").scrollHeight;
 }
 
+// JARVIS voice output
 function speak(text) {
   if (!("speechSynthesis" in window)) {
     $("voiceStatus").textContent = "NOT SUPPORTED";
@@ -269,17 +270,41 @@ function speak(text) {
 
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = "en-GB";
-  utterance.rate = 0.9;
-  utterance.pitch = 0.75;
+  utterance.rate = 0.88;
+  utterance.pitch = 0.72;
   utterance.volume = 1;
+
+  const voices = window.speechSynthesis.getVoices();
+  const britishVoice = voices.find(voice =>
+    voice.lang.toLowerCase() === "en-gb"
+  );
+
+  if (britishVoice) {
+    utterance.voice = britishVoice;
+  }
+
+  utterance.onstart = () => {
+    $("voiceStatus").textContent = "SPEAKING";
+  };
+
+  utterance.onend = () => {
+    $("voiceStatus").textContent = "AVAILABLE";
+  };
+
+  utterance.onerror = () => {
+    $("voiceStatus").textContent = "VOICE ERROR";
+  };
 
   window.speechSynthesis.speak(utterance);
 }
 
+// Connect to the real Cloudflare AI brain
 async function sendToJarvis(message) {
   const response = await fetch(AI_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json"
+    },
     body: JSON.stringify({ message })
   });
 
@@ -296,6 +321,7 @@ async function sendToJarvis(message) {
   return data.reply;
 }
 
+// Chat system
 $("chatform").addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -310,33 +336,51 @@ $("chatform").addEventListener("submit", async event => {
 
   try {
     const reply = await sendToJarvis(message);
+
     addMsg("J.A.R.V.I.S.", reply);
     $("aiStatus").textContent = "CONNECTED";
     setStatus("● ONLINE");
+
+    // Automatically speak every AI response
+    speak(reply);
+
   } catch (error) {
     console.error(error);
-    addMsg("J.A.R.V.I.S.", "I cannot reach my AI brain right now, sir. " + error.message);
+
+    addMsg(
+      "J.A.R.V.I.S.",
+      "I cannot reach my AI brain right now, sir. " + error.message
+    );
+
     $("aiStatus").textContent = "ERROR";
     setStatus("● CONNECTION ERROR");
+
   } finally {
     $("sendButton").disabled = false;
     $("chatInput").focus();
   }
 });
 
+// Test voice button
 $("voiceButton").addEventListener("click", () => {
   speak("Good evening, sir. JARVIS voice systems are operational.");
 });
 
+// Test AI connection button
 $("connectionButton").addEventListener("click", async () => {
   $("aiStatus").textContent = "TESTING";
   setStatus("● CONNECTING");
 
   try {
-    const reply = await sendToJarvis("Reply briefly: JARVIS connection test successful.");
+    const reply = await sendToJarvis(
+      "Reply briefly: JARVIS connection test successful."
+    );
+
     addMsg("J.A.R.V.I.S.", reply);
     $("aiStatus").textContent = "CONNECTED";
     setStatus("● ONLINE");
+    speak(reply);
+
   } catch (error) {
     $("aiStatus").textContent = "ERROR";
     setStatus("● CONNECTION ERROR");
@@ -344,24 +388,23 @@ $("connectionButton").addEventListener("click", async () => {
   }
 });
 
-let pendingApproval = false;
-
+// Permission demonstration only - no real actions are executed
 $("approvalButton").addEventListener("click", () => {
-  pendingApproval = true;
   $("approvalText").textContent =
     "Demo request: JARVIS is asking permission to perform a future action. No real action will be performed.";
 });
 
 $("denyButton").addEventListener("click", () => {
-  pendingApproval = false;
   $("approvalText").textContent = "No pending actions, sir.";
 });
 
+// Microphone / speech recognition
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if (SpeechRecognition) {
   const recognition = new SpeechRecognition();
+
   recognition.lang = "en-GB";
   recognition.continuous = false;
   recognition.interimResults = false;
@@ -371,12 +414,13 @@ if (SpeechRecognition) {
       recognition.start();
       $("micButton").textContent = "LISTENING...";
     } catch (error) {
-      addMsg("J.A.R.V.I.S.", "Microphone is already listening, sir.");
+      addMsg("J.A.R.V.I.S.", "The microphone is already listening, sir.");
     }
   });
 
   recognition.onresult = event => {
-    $("chatInput").value = event.results[0][0].transcript;
+    const transcript = event.results[0][0].transcript;
+    $("chatInput").value = transcript;
     $("chatform").requestSubmit();
   };
 
@@ -388,14 +432,18 @@ if (SpeechRecognition) {
     $("micButton").textContent = "🎙 SPEAK";
     addMsg("J.A.R.V.I.S.", "Microphone error: " + event.error);
   };
+
 } else {
   $("micButton").disabled = true;
   $("micButton").textContent = "MIC NOT SUPPORTED";
 }
 
+// Live clock
 function updateClock() {
-  $("clock").textContent = new Date().toLocaleTimeString("en-GB");
+  $("clock").textContent =
+    new Date().toLocaleTimeString("en-GB");
 }
+
 updateClock();
 setInterval(updateClock, 1000);
 

@@ -1,119 +1,34 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#050d1c">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="JARVIS">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/jarvis-192.png">
-<title>J.A.R.V.I.S. — Command Center</title>
-<style>
-:root{--bg:#050b16;--panel:rgba(8,24,44,.78);--line:rgba(66,190,255,.28);--blue:#36c5ff;--cyan:#8ceaff;--muted:#7799b5;--green:#57e6b1;--amber:#ffc66d;--red:#ff6d86}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 42%,#0a2340 0,#071426 36%,#030812 78%);color:#e8f7ff;font-family:Inter,Segoe UI,Arial,sans-serif;min-height:100vh;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(54,197,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(54,197,255,.12) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 90%)}
-header{height:74px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:rgba(2,9,20,.62);backdrop-filter:blur(14px);position:relative;z-index:2}
-.brand{letter-spacing:.24em;font-weight:700;font-size:15px}.brand span{color:var(--blue)}.sub{font-size:9px;color:var(--muted);letter-spacing:.22em;margin-top:5px}
-.header-right{display:flex;gap:22px;align-items:center;color:var(--muted);font-size:11px;letter-spacing:.12em}.live{color:var(--green)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green);margin-right:7px}
-main{max-width:1500px;margin:auto;padding:22px 26px 30px;display:grid;grid-template-columns: minmax(210px,1fr) minmax(340px,1.5fr) minmax(210px,1fr);gap:18px;align-items:stretch}
-.panel{border:1px solid var(--line);background:linear-gradient(145deg,rgba(9,28,50,.84),rgba(4,13,27,.72));box-shadow:0 0 28px rgba(17,145,220,.07),inset 0 0 24px rgba(45,166,255,.025);border-radius:8px;padding:17px;position:relative;overflow:hidden}
-.panel:before{content:"";position:absolute;top:0;left:16px;width:55px;height:1px;background:var(--cyan);box-shadow:0 0 10px var(--blue)}
-.panel-title{font-size:10px;letter-spacing:.2em;color:var(--cyan);margin-bottom:17px}.metric{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid rgba(75,160,210,.13);font-size:12px}.metric:last-child{border:0}.metric small{display:block;color:var(--muted);font-size:9px;letter-spacing:.1em;margin-top:4px}.value{color:#dff8ff;font-variant-numeric:tabular-nums}.value.blue{color:var(--blue)}
-.center{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:470px;text-align:center;padding:12px}
-.core-wrap{width:min(310px,72vw);aspect-ratio:1;position:relative;display:grid;place-items:center;margin:4px auto 18px}
-.ring{position:absolute;border-radius:50%;border:1px solid rgba(73,201,255,.45);inset:4%;box-shadow:0 0 22px rgba(35,172,255,.12),inset 0 0 20px rgba(35,172,255,.08)}
-.ring.r2{inset:12%;border-style:dashed;border-color:rgba(89,213,255,.48);animation:spin 34s linear infinite}
-.ring.r3{inset:21%;border-width:2px;border-color:rgba(57,181,255,.7);box-shadow:0 0 28px rgba(47,174,255,.22),inset 0 0 28px rgba(47,174,255,.13)}
-.ring.r4{inset:29%;border-style:dotted;animation:spin 22s linear infinite reverse}
-.core{width:39%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 45%,#d7fbff 0,#62d9ff 9%,#168bd4 24%,#063d78 50%,#061a39 72%);box-shadow:0 0 22px #36c5ff,0 0 65px rgba(23,161,255,.68),0 0 120px rgba(23,161,255,.25);animation:pulse 3.2s ease-in-out infinite;position:relative}
-.core:after{content:"";position:absolute;inset:16%;border-radius:50%;border:1px solid rgba(224,251,255,.72);box-shadow:0 0 15px rgba(184,242,255,.8)}
-.orbit{position:absolute;inset:0;border-radius:50%;border:1px solid transparent;border-top-color:#83e9ff;border-bottom-color:rgba(59,180,255,.45);transform:rotate(-25deg);animation:spin 9s linear infinite}
-.orbit:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#c9f8ff;box-shadow:0 0 13px #66dfff;top:8%;left:21%}
-@keyframes spin{to{transform:rotate(335deg)}}@keyframes pulse{50%{transform:scale(1.055);filter:brightness(1.18)}}
-.status{letter-spacing:.28em;color:var(--cyan);font-size:12px}.tagline{font-size:10px;color:var(--muted);letter-spacing:.16em;margin-top:8px}
-.wave{height:32px;display:flex;align-items:center;gap:3px;margin:17px auto 8px}.wave i{display:block;width:3px;height:8px;background:var(--blue);border-radius:4px;opacity:.8}.listening .wave i{animation:wave .7s ease-in-out infinite alternate}.wave i:nth-child(3n){animation-delay:.15s}.wave i:nth-child(4n){animation-delay:.3s}@keyframes wave{to{height:28px;opacity:1}}
-.actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:13px}.btn{border:1px solid rgba(69,192,255,.48);background:rgba(12,65,103,.42);color:#dff8ff;padding:10px 14px;border-radius:4px;font-size:10px;letter-spacing:.13em;cursor:pointer;transition:.2s}.btn:hover{background:rgba(26,120,176,.5);box-shadow:0 0 16px rgba(54,197,255,.18)}.btn.primary{background:linear-gradient(90deg,#087ab9,#07558b);border-color:#56d5ff}.btn.warn{border-color:rgba(255,198,109,.5);color:#ffdaa0}
-.task{padding:10px 0;border-bottom:1px solid rgba(75,160,210,.13)}.task:last-child{border:0}.task strong{font-size:11px;font-weight:500}.task p{font-size:10px;color:var(--muted);line-height:1.45;margin:5px 0 0}
-.progress{height:4px;background:#102b45;border-radius:5px;margin-top:9px;overflow:hidden}.progress span{display:block;height:100%;width:68%;background:linear-gradient(90deg,#167fc1,#65e1ff);box-shadow:0 0 8px #36c5ff}
-.bottom{max-width:1500px;margin:0 auto;padding:0 26px 24px;display:grid;grid-template-columns:1.2fr 1fr;gap:18px}
-.chatlog{height:145px;overflow:auto;font-size:11px;line-height:1.55;color:#c5e7f7;padding-right:4px}.msg{margin:0 0 10px}.msg b{color:var(--cyan);font-size:9px;letter-spacing:.12em}.msg p{margin:3px 0 0;color:#d9f0fc}.chatform{display:flex;gap:8px;margin-top:12px}.chatform input{min-width:0;flex:1;background:rgba(2,11,23,.7);border:1px solid var(--line);border-radius:4px;padding:11px;color:#e8f7ff;outline:none}.chatform input:focus{border-color:var(--blue)}
-.approval{border:1px solid rgba(255,198,109,.35);background:rgba(60,40,13,.18);padding:12px;border-radius:5px;margin-top:9px}.approval p{font-size:11px;color:#e8d7b8;line-height:1.5}.approval-actions{display:flex;gap:8px}.approval-actions .btn{flex:1}
-footer{text-align:center;color:#496b86;font-size:9px;letter-spacing:.14em;padding:0 10px 20px}
-@media(max-width:900px){main{grid-template-columns:1fr 1fr}.center{grid-column:1/-1;grid-row:1;min-height:420px}.bottom{grid-template-columns:1fr}}
-@media(max-width:560px){header{padding:0 15px;height:65px}.header-right{gap:9px;font-size:9px}main{padding:14px;gap:12px;grid-template-columns:1fr}.center{grid-column:auto;grid-row:auto;min-height:390px}.bottom{padding:0 14px 20px;gap:12px}.panel{padding:14px}.core-wrap{width:min(270px,75vw)}}
-</style>
-</head>
-<body>
-<header>
- <div><div class="brand">J.A.R.V.I.S. <span>//</span> COMMAND</div><div class="sub">PERSONAL INTELLIGENCE SYSTEM</div></div>
- <div class="header-right"><span class="live"><i class="dot"></i>LOCAL UI ONLINE</span><span id="clock">--:--:--</span></div>
-</header>
-<main>
- <section class="panel">
-  <div class="panel-title">SYSTEM TELEMETRY</div>
-  <div class="metric"><div>CORE STATUS<small>INTERFACE ENGINE</small></div><div class="value blue">READY</div></div>
-  <div class="metric"><div>VOICE MODULE<small>BROWSER SUPPORT</small></div><div class="value" id="voiceState">STANDBY</div></div>
-  <div class="metric"><div>NETWORK LINK<small>DEVICE CONNECTION</small></div><div class="value">NOT LINKED</div></div>
-  <div class="metric"><div>AI BRAIN<small>LOCAL MODEL</small></div><div class="value">NOT CONNECTED</div></div>
-  <div class="metric"><div>SECURITY<small>APPROVAL REQUIRED</small></div><div class="value" style="color:var(--green)">ACTIVE</div></div>
-  <div class="panel-title" style="margin-top:24px">MISSION READINESS</div>
-  <div class="metric"><div>VISUAL SYSTEM</div><div class="value">100%</div></div>
-  <div class="metric"><div>INTERACTION DEMO</div><div class="value">ACTIVE</div></div>
-  <div class="metric"><div>REAL ACTIONS</div><div class="value" style="color:var(--amber)">DISABLED</div></div>
- </section>
- <section class="panel center" id="corePanel">
-  <div class="panel-title">ARTIFICIAL INTELLIGENCE CORE</div>
-  <div class="core-wrap"><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="ring r4"></div><div class="orbit"></div><div class="core"></div></div>
-  <div class="status" id="mainStatus">SYSTEM STANDBY</div><div class="tagline">AWAITING YOUR COMMAND, SIR</div>
-  <div class="wave" id="wave"></div>
-  <div class="actions"><button class="btn primary" id="listenBtn">◉ ACTIVATE VOICE</button><button class="btn" id="speakBtn">▶ VOICE TEST</button><button class="btn" id="demoBtn">＋ TEST ACTION</button></div>
- </section>
- <section class="panel">
-  <div class="panel-title">TASK & INTELLIGENCE</div>
-  <div class="task"><strong>PERSONAL ASSISTANT</strong><p>Ready to receive instructions and prepare suggestions.</p><div class="progress"><span style="width:100%"></span></div></div>
-  <div class="task"><strong>APPROVAL PROTOCOL</strong><p>Actions that change your device require your explicit approval.</p><div class="progress"><span style="width:100%"></span></div></div>
-  <div class="task"><strong>DEVICE INTEGRATION</strong><p>Windows and mobile connection will be configured in a later build.</p><div class="progress"><span style="width:12%"></span></div></div>
-  <div class="panel-title" style="margin-top:22px">PENDING APPROVAL</div>
-  <div id="approvalArea" class="task"><strong style="color:var(--muted)">NO ACTIONS WAITING</strong><p>Use “TEST ACTION” to preview the approval workflow.</p></div>
- </section>
-</main>
-<div class="bottom">
- <section class="panel">
-  <div class="panel-title">JARVIS COMMUNICATION</div>
-  <div class="chatlog" id="chatlog"><div class="msg"><b>J.A.R.V.I.S.</b><p>Good evening, sir. The visual command interface is online. My AI brain and device controls are not connected yet.</p></div></div>
-  <form class="chatform" id="chatform"><input id="chatInput" autocomplete="off" placeholder="Enter a command or message..." aria-label="Message to JARVIS"><button class="btn primary">SEND</button></form>
- </section>
- <section class="panel">
-  <div class="panel-title">DIRECTIVE & SECURITY</div>
-  <div class="metric"><div>AUTONOMY PROFILE<small>LEVEL 3 — PROACTIVE</small></div><div class="value blue">ENABLED</div></div>
-  <div class="metric"><div>EXECUTION POLICY<small>EXPLICIT APPROVAL EVERY TIME</small></div><div class="value" style="color:var(--green)">LOCKED</div></div>
-  <div class="metric"><div>BACKGROUND LISTENING<small>ONLY WHEN ACTIVATED</small></div><div class="value">OFF</div></div>
-  <p style="font-size:10px;color:var(--muted);line-height:1.55;margin-top:14px">This is the first visual prototype. It does not access files, control Windows, connect to smart-home devices, or send messages. No action runs from this page.</p>
- </section>
-</div>
-<footer>J.A.R.V.I.S. // VISUAL PROTOTYPE 01 // ALL SYSTEMS UNDER USER CONTROL</footer>
-<script>
-const $=s=>document.querySelector(s);
-const clock=()=>$('#clock').textContent=new Date().toLocaleTimeString('en-GB');
-clock();setInterval(clock,1000);
-const wave=$('#wave');for(let i=0;i<37;i++){const b=document.createElement('i');b.style.height=(5+(i*7%13))+'px';wave.appendChild(b)}
-function addMsg(who,text){const d=document.createElement('div');d.className='msg';const b=document.createElement('b');b.textContent=who;const p=document.createElement('p');p.textContent=text;d.append(b,p);$('#chatlog').appendChild(d);$('#chatlog').scrollTop=$('#chatlog').scrollHeight}
-function respond(text){const t=text.toLowerCase();let answer="I can receive your message, sir. My conversational AI engine will be connected in a future build.";if(t.includes('hello')||t.includes('hey')||t.includes('hallo'))answer="Hello, sir. All visual systems are operational.";else if(t.includes('status'))answer="Visual interface: online. AI brain: not connected. Device control: disabled. Approval protocol: active.";else if(t.includes('time')||t.includes('tijd'))answer="The current local time is "+new Date().toLocaleTimeString()+", sir.";else if(t.includes('help')||t.includes('help'))answer="You can test the voice, send a message, or preview an approval request. Real device actions are not enabled.";setTimeout(()=>{addMsg('J.A.R.V.I.S.',answer);$('#mainStatus').textContent='SYSTEM STANDBY'},350)}
-$('#chatform').ddEventListener('submit', async e => {   e.preventDefault();    const v = $('#chatInput').value.trim();   if (!v) return;    addMsg('YOU', v);   $('#chatInput').value = '';   $('#mainStatus').textContent = 'PROCESSING';    try {     const response = await fetch(       'https://jarvis-ai-brain.matsvanderploeg64.workers.dev/chat',       {         method: 'POST',         headers: { 'Content-Type': 'application/json' },         body: JSON.stringify({ message: v })       }     );      const data = await response.json();      if (!response.ok) throw new Error(data.error || 'AI request failed');      addMsg('JARVIS', data.reply);     $('#mainStatus').textContent = 'ONLINE';   } catch (error) {     addMsg('JARVIS', 'I cannot reach my AI brain right now, sir.');     $('#mainStatus').textContent = 'ERROR';     console.error(error);   } });
-function speak(text){if(!('speechSynthesis'in window)){addMsg('J.A.R.V.I.S.','Speech synthesis is not supported by this browser.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.pitch=.72;u.rate=.9;speechSynthesis.speak(u)}
-$('#speakBtn').onclick=()=>speak("Certainly, sir. JARVIS visual systems are online.");
-let recognition=null,listening=false;
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(SR){recognition=new SR();recognition.lang='en-GB';recognition.interimResults=false;recognition.onresult=e=>{const v=e.results[0][0].transcript;addMsg('YOU · VOICE',v);respond(v)};recognition.onend=()=>{listening=false;$('#corePanel').classList.remove('listening');$('#listenBtn').textContent='◉ ACTIVATE VOICE';$('#voiceState').textContent='STANDBY';$('#mainStatus').textContent='SYSTEM STANDBY'}}
-$('#listenBtn').onclick=()=>{if(!recognition){addMsg('J.A.R.V.I.S.','Voice recognition is not available in this browser. Try a supported desktop browser.');return}if(listening){recognition.stop();return}try{recognition.start();listening=true;$('#corePanel').classList.add('listening');$('#listenBtn').textContent='■ STOP LISTENING';$('#voiceState').textContent='LISTENING';$('#mainStatus').textContent='LISTENING'}catch(e){addMsg('J.A.R.V.I.S.','Microphone could not start. Check browser microphone permission.')}};
-let pending=false;
-$('#demoBtn').onclick=()=>{if(pending)return;pending=true;$('#approvalArea').innerHTML='';const box=document.createElement('div');box.className='approval';const title=document.createElement('strong');title.textContent='DEMO: OPEN A SAMPLE APPLICATION';const p=document.createElement('p');p.textContent='JARVIS proposes opening Calculator. This is a demonstration only; approving it will not launch any program.';const row=document.createElement('div');row.className='approval-actions';const yes=document.createElement('button');yes.className='btn primary';yes.textContent='APPROVE DEMO';const no=document.createElement('button');no.className='btn warn';no.textContent='DENY';yes.onclick=()=>{box.remove();pending=false;$('#approvalArea').innerHTML='<strong style="color:var(--green)">DEMO APPROVED</strong><p>No program was launched. Real execution is not connected yet.</p>';addMsg('J.A.R.V.I.S.','Demo approval received, sir. No system action was executed.');};no.onclick=()=>{box.remove();pending=false;$('#approvalArea').innerHTML='<strong style="color:var(--muted)">NO ACTIONS WAITING</strong><p>Request denied. Nothing was executed.</p>';addMsg('J.A.R.V.I.S.','Understood, sir. The demo request has been denied.');};row.append(yes,no);box.append(title,p,row);$('#approvalArea').appendChild(box);addMsg('J.A.R.V.I.S.','I have prepared a demonstration action. Please review the approval request.');};
-</script>
-<script>
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-}
-</script>
-</body></html>
+document.getElementById('chatform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+
+  const input = document.getElementById('chatInput');
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  addMsg('YOU', message);
+  input.value = '';
+  document.getElementById('mainStatus').textContent = 'PROCESSING';
+
+  try {
+    const response = await fetch(
+      'https://jarvis-ai-brain.matsvanderploeg64.workers.dev/chat',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || 'Request failed');
+
+    addMsg('J.A.R.V.I.S.', data.reply);
+    document.getElementById('mainStatus').textContent = 'ONLINE';
+  } catch (error) {
+    console.error(error);
+    addMsg('J.A.R.V.I.S.', 'I cannot reach my AI brain right now, sir.');
+    document.getElementById('mainStatus').textContent = 'ERROR';
+  }
+});

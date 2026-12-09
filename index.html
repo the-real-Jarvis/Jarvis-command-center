@@ -433,9 +433,10 @@ footer {
 <script>
 "use strict";
 
-// YOUR CLOUDFLARE AI BACKEND
 const AI_URL =
   "https://jarvis-ai-brain.matsvanderploeg64.workers.dev/chat";
+
+const LOCAL_URL = "http://127.0.0.1:8765/command";
 
 const $ = id => document.getElementById(id);
 
@@ -446,7 +447,6 @@ let recognitionMode = "manual";
 let isSpeaking = false;
 let isSending = false;
 let wakeArmed = false;
-let approvalPending = false;
 
 function setStatus(text) {
   $("mainStatus").textContent = text;
@@ -471,7 +471,6 @@ function addMsg(who, text) {
 
 function updateClock() {
   const now = new Date();
-
   $("clock").textContent = now.toLocaleTimeString("en-GB");
   $("date").textContent = now.toLocaleDateString("en-GB", {
     weekday: "long",
@@ -486,10 +485,7 @@ setInterval(updateClock, 1000);
 
 // VOICE OUTPUT
 function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    $("voiceStatus").textContent = "NOT SUPPORTED";
-    return;
-  }
+  if (!("speechSynthesis" in window)) return;
 
   window.speechSynthesis.cancel();
 
@@ -543,11 +539,9 @@ $("stopVoiceButton").addEventListener("click", () => {
 async function sendToJarvis(message) {
   const response = await fetch(AI_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      message: message,
+      message,
       history: conversationHistory
     })
   });
@@ -558,11 +552,7 @@ async function sendToJarvis(message) {
     throw new Error(data.error || "AI server returned an error.");
   }
 
-  const reply =
-    data.reply ||
-    data.response ||
-    data.message ||
-    "";
+  const reply = data.reply || data.response || data.message || "";
 
   if (!reply) {
     throw new Error("JARVIS returned an empty response.");
@@ -571,18 +561,126 @@ async function sendToJarvis(message) {
   return reply;
 }
 
-// SEND A MESSAGE TO JARVIS
+// RECOGNISE LOCAL COMMANDS
+function understandCommand(message) {
+  const text = message.trim();
+
+  let match = text.match(
+    /^(?:hey jarvis[, ]*)?(?:please )?(?:search google for|google|search for) (.+)$/i
+  );
+
+  if (match) {
+    return {
+      action: "search_google",
+      target: match[1].trim()
+    };
+  }
+
+  match = text.match(
+    /^(?:hey jarvis[, ]*)?(?:please )?open website (.+)$/i
+  );
+
+  if (match) {
+    return {
+      action: "open_website",
+      target: match[1].trim()
+    };
+  }
+
+  match = text.match(
+    /^(?:hey jarvis[, ]*)?(?:please )?(?:open|launch|start) (.+)$/i
+  );
+
+  if (match) {
+    const target = match[1].trim().toLowerCase();
+
+    const websites = {
+      youtube: "https://www.youtube.com",
+      google: "https://www.google.com",
+      github: "https://github.com",
+      roblox: "https://www.roblox.com",
+      netflix: "https://www.netflix.com"
+    };
+
+    if (websites[target]) {
+      return {
+        action: "open_website",
+        target: websites[target]
+      };
+    }
+
+    const apps = [
+      "chrome",
+      "edge",
+      "calculator",
+      "calc",
+      "notepad",
+      "text editor",
+      "discord",
+      "spotify",
+      "minecraft",
+      "minecraft launcher"
+    ];
+
+    if (apps.includes(target)) {
+      return {
+        action: "open_app",
+        target
+      };
+    }
+  }
+
+  return null;
+}
+
+// SEND COMMAND TO WINDOWS HELPER
+async function runWindowsCommand(command) {
+  $("aiStatus").textContent = "WAITING FOR APPROVAL";
+  setStatus("● AWAITING PERMISSION");
+
+  const response = await fetch(LOCAL_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(command)
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.ok) {
+    throw new Error(data.error || "Windows command failed.");
+  }
+
+  return data.message;
+}
+
+// MAIN MESSAGE HANDLER
 async function sendMessage(message) {
   if (!message || isSending) return;
 
   isSending = true;
   $("sendButton").disabled = true;
-  $("aiStatus").textContent = "PROCESSING";
-  setStatus("● PROCESSING");
 
   addMsg("YOU", message);
 
   try {
+    const command = understandCommand(message);
+
+    if (command) {
+      const reply = await runWindowsCommand(command);
+
+      addMsg("J.A.R.V.I.S.", reply);
+      $("aiStatus").textContent = "CONNECTED";
+      setStatus("● ONLINE");
+      speak(reply);
+
+      return;
+    }
+
+    $("aiStatus").textContent = "PROCESSING";
+    setStatus("● PROCESSING");
+
     const reply = await sendToJarvis(message);
 
     conversationHistory.push(
@@ -590,24 +688,22 @@ async function sendMessage(message) {
       { role: "assistant", content: reply }
     );
 
-    // Keep the conversation history manageable.
     conversationHistory = conversationHistory.slice(-20);
 
     addMsg("J.A.R.V.I.S.", reply);
     $("aiStatus").textContent = "CONNECTED";
     setStatus("● ONLINE");
 
-    // Automatically speak every AI response.
     speak(reply);
 
   } catch (error) {
-    addMsg(
-      "SYSTEM",
-      "I could not contact the AI brain. " + error.message
-    );
+    const reply =
+      "I encountered a problem, sir. " + error.message;
 
+    addMsg("SYSTEM", reply);
     $("aiStatus").textContent = "ERROR";
     setStatus("● CONNECTION ERROR");
+    speak(reply);
 
   } finally {
     isSending = false;
@@ -615,6 +711,7 @@ async function sendMessage(message) {
   }
 }
 
+// CHAT FORM
 $("chatform").addEventListener("submit", event => {
   event.preventDefault();
 
@@ -644,37 +741,26 @@ if (SpeechRecognition) {
     for (let i = event.resultIndex; i < event.results.length; i++) {
       if (!event.results[i].isFinal) continue;
 
-      const transcript =
-        event.results[i][0].transcript.trim();
-
+      const transcript = event.results[i][0].transcript.trim();
       if (!transcript) continue;
-
-      const lower = transcript.toLowerCase();
 
       if (recognitionMode === "wake") {
         if (!wakeArmed) {
-          const wakeMatch = lower.match(/hey jarvis[,. ]*(.*)/i);
+          const wakeMatch = transcript.match(/hey jarvis[,. ]*(.*)/i);
 
           if (wakeMatch) {
             const command = wakeMatch[1].trim();
-            wakeArmed = true;
 
             try { recognition.stop(); } catch (e) {}
 
-            if (command.length > 0) {
-              wakeArmed = false;
+            if (command) {
               sendMessage(command);
             } else {
               speak("Yes, sir?");
             }
           }
-        } else {
-          wakeArmed = false;
-          try { recognition.stop(); } catch (e) {}
-          sendMessage(transcript);
         }
       } else {
-        // Manual microphone mode.
         try { recognition.stop(); } catch (e) {}
         $("chatInput").value = transcript;
         $("chatform").requestSubmit();
@@ -686,34 +772,25 @@ if (SpeechRecognition) {
     $("micStatus").textContent = "MIC ERROR";
 
     if (event.error === "not-allowed") {
-      $("wakeNotice").textContent =
-        "Microphone permission was denied. Allow microphone access in your browser settings.";
       wakeEnabled = false;
       updateWakeButton();
+      $("wakeNotice").textContent =
+        "Microphone access denied. Allow microphone access in browser settings.";
     }
   };
 
   recognition.onend = () => {
     $("micStatus").textContent = "NOT ACTIVE";
 
-    // Keep wake-word listening alive while enabled.
-    if (
-      wakeEnabled &&
-      recognitionMode === "wake" &&
-      !isSpeaking &&
-      !isSending
-    ) {
-      setTimeout(() => {
-        if (wakeEnabled && !isSpeaking && !isSending) {
-          startWakeListening();
-        }
-      }, 500);
+    if (wakeEnabled && recognitionMode === "wake" &&
+        !isSpeaking && !isSending) {
+      setTimeout(startWakeListening, 700);
     }
   };
 
 } else {
   $("wakeNotice").textContent =
-    "Speech recognition is not supported in this browser. Try the latest Chrome or Edge.";
+    "Speech recognition is not supported. Try Chrome or Edge.";
   $("wakeButton").disabled = true;
   $("micButton").disabled = true;
 }
@@ -724,12 +801,7 @@ function startWakeListening() {
   recognitionMode = "wake";
   recognition.continuous = true;
 
-  try {
-    recognition.start();
-    $("micStatus").textContent = "STARTING";
-  } catch (error) {
-    // Browser may already be listening.
-  }
+  try { recognition.start(); } catch (e) {}
 }
 
 function restartWakeListening() {
@@ -750,7 +822,7 @@ function updateWakeButton() {
     $("wakeButton").classList.remove("active");
     $("wakeStatus").textContent = "DISABLED";
     $("wakeNotice").textContent =
-      'Wake word disabled. Press ENABLE HEY JARVIS to start listening.';
+      "Wake word disabled. Press ENABLE HEY JARVIS to start listening.";
     $("micStatus").textContent = "NOT ACTIVE";
   }
 }
@@ -760,48 +832,35 @@ $("wakeButton").addEventListener("click", () => {
 
   if (wakeEnabled) {
     wakeEnabled = false;
-    wakeArmed = false;
-
     try { recognition.stop(); } catch (e) {}
-
     updateWakeButton();
-    return;
+  } else {
+    wakeEnabled = true;
+    updateWakeButton();
+    startWakeListening();
   }
-
-  wakeEnabled = true;
-  wakeArmed = false;
-  updateWakeButton();
-
-  startWakeListening();
 });
 
 $("micButton").addEventListener("click", () => {
   if (!recognition) return;
 
   wakeEnabled = false;
-  wakeArmed = false;
   updateWakeButton();
 
   recognitionMode = "manual";
   recognition.continuous = false;
 
-  try {
-    recognition.start();
-    $("micStatus").textContent = "LISTENING";
-  } catch (error) {
+  try { recognition.start(); } catch (e) {
     $("micStatus").textContent = "ALREADY LISTENING";
   }
 });
 
-// TEST CONNECTION
+// TEST CLOUD AI CONNECTION
 $("connectionButton").addEventListener("click", async () => {
   $("aiStatus").textContent = "TESTING";
 
   try {
-    const response = await fetch(
-      AI_URL.replace("/chat", ""),
-      { method: "GET" }
-    );
+    const response = await fetch(AI_URL.replace("/chat", ""));
 
     if (!response.ok) throw new Error("Server unavailable");
 
@@ -814,20 +873,29 @@ $("connectionButton").addEventListener("click", async () => {
   } catch (error) {
     $("aiStatus").textContent = "OFFLINE";
     setStatus("● OFFLINE");
-
-    addMsg("SYSTEM", "Connection test failed. Check your internet connection.");
+    addMsg("SYSTEM", "Cloud AI connection failed.");
   }
 });
 
+// TEST WINDOWS HELPER CONNECTION
+async function testWindowsHelper() {
+  try {
+    const response = await fetch(LOCAL_URL, {
+      method: "OPTIONS"
+    });
+    return response.ok;
+  } catch (error) {
+    return false;
+  }
+}
+
 // DEMONSTRATION APPROVAL PANEL
 $("approvalButton").addEventListener("click", () => {
-  approvalPending = true;
   $("approvalText").textContent =
     "DEMO: A simulated action is awaiting your approval.";
 });
 
 $("denyButton").addEventListener("click", () => {
-  approvalPending = false;
   $("approvalText").textContent =
     "Request denied. No action was performed.";
 });
@@ -840,6 +908,7 @@ setStatus("● ONLINE");
 if ("speechSynthesis" in window) {
   window.speechSynthesis.getVoices();
 }
+
 </script>
 </body>
 </html>
